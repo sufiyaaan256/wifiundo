@@ -23,19 +23,19 @@ export default function Navbar() {
       <div className="navbar-links">
         {location.pathname !== '/map' && (
           <Link to="/map">
-            <button className="nav-btn"><Map size={15} /> map</button>
+            <button className="nav-btn"><Map size={15} /> <span className="nav-text">map</span></button>
           </Link>
         )}
 
         {user && (
           <Link to="/add">
-            <button className="nav-btn"><Plus size={15} /> add</button>
+            <button className="nav-btn"><Plus size={15} /> <span className="nav-text">add</span></button>
           </Link>
         )}
 
         {user ? (
           <div className="nav-user">
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--cream)' }}>
+            <span className="nav-text" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--cream)' }}>
               {user.displayName?.split(' ')[0]}
             </span>
             <img src={user.photoURL} alt="" className="nav-avatar" referrerPolicy="no-referrer" />

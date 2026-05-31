@@ -217,7 +217,7 @@ export default function AddSpot() {
           </div>
         </div>
 
-        <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div className="form-group split-group">
           <div>
             <label>is it password locked?</label>
             <div style={{ display: 'flex', gap: 10 }}>

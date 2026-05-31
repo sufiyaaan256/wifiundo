@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Generate Wifiundo Logo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #0f052d; /* To match the page so we can see it */
+      color: white;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 50px;
+    }
+    
+    /* The exact logo container that will be screenshotted */
+    #logo-capture {
+      width: 512px;
+      height: 512px;
+      background-color: #0F0A1F;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #logo-capture::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 40% 40%, rgba(168, 85, 247, 0.4), rgba(124, 58, 237, 0.2) 40%, transparent 70%);
+      z-index: 0;
+    }
+
+    #logo-capture::after {
+      content: '';
+      position: absolute;
+      bottom: -20%; right: -20%; width: 80%; height: 80%;
+      background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.2), transparent 70%);
+      z-index: 0;
+    }
+
+    .logo-text {
+      font-size: 55px; /* Reduced to prevent clipping */
+      display: flex;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .hero-wifi {
+      font-family: 'Dela Gothic One', cursive;
+      color: var(--cream, #fdf8f0);
+    }
+
+    .hero-undo {
+      background-color: var(--yellow, #FBBF24);
+      color: var(--purple-deep, #0F0A1F);
+      font-family: 'Baloo Chettan 2', sans-serif;
+      padding: 0 16px;
+      margin-left: 8px;
+      border-radius: 4px;
+      line-height: 1;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      transform: rotate(-3deg);
+    }
+
+    .hero-undo-text {
+      transform: translateY(-8px);
+    }
+
+    .hero-qmark {
+      font-family: 'Dela Gothic One', cursive;
+      color: var(--yellow, #FBBF24);
+      margin-left: 8px;
+    }
+    
+    button {
+      margin-top: 30px;
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #FBBF24;
+      color: #0F0A1F;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Click the button below to download the perfect logo!</h1>
+  
+  <div id="logo-capture">
+    <div class="logo-text">
+      <span class="hero-wifi">WIFI</span>
+      <span class="hero-undo"><span class="hero-undo-text">ഉണ്ടോ</span></span>
+      <span class="hero-qmark">?</span>
+    </div>
+  </div>
+
+  <button onclick="downloadLogo()">Download Logo.png</button>
+
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <script>
+    // Wait for fonts to load before clicking
+    document.fonts.ready.then(() => {
+      console.log('Fonts loaded!');
+    });
+
+    function downloadLogo() {
+      const captureDiv = document.getElementById('logo-capture');
+      html2canvas(captureDiv, { scale: 2, backgroundColor: null }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'logo.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>
