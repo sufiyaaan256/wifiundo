@@ -1,13 +1,13 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion } from 'framer-motion';
-import { Wifi } from 'lucide-react';
+import { Wifi, Navigation, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const KERALA_CENTER = { lat: 10.8505, lng: 76.2711 };
@@ -84,6 +84,20 @@ export default function AddSpot() {
     }
   }, []);
 
+  const handleDetectLocation = () => {
+    if (!navigator.geolocation) { toast.error('geolocation not supported'); return; }
+    toast('detecting your location...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latLng = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setMapCenter(latLng);
+        setForm((prev) => ({ ...prev, ...latLng }));
+        toast.success('location detected!');
+      },
+      () => toast.error('could not get location')
+    );
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!user) { toast('sign in first'); return; }
@@ -95,7 +109,7 @@ export default function AddSpot() {
 
     setSubmitting(true);
     try {
-      await addDoc(collection(db, 'spots'), {
+      const docRef = await addDoc(collection(db, 'spots'), {
         name: form.name.trim(), speed: form.speed, crowd: form.crowd,
         hasPassword: form.hasPassword, isFree: form.isFree, notes: form.notes.trim(),
         lat: form.lat, lng: form.lng,
@@ -103,6 +117,9 @@ export default function AddSpot() {
         addedBy: user.uid, addedByName: user.displayName || 'anon',
         createdAt: serverTimestamp(),
       });
+      // Update the document to include its own ID as a searchable field
+      await updateDoc(docRef, { spotId: docRef.id });
+
       toast('spot pinned!');
       navigate('/map');
     } catch (err) {
@@ -150,6 +167,9 @@ export default function AddSpot() {
 
         <div className="form-group">
           <label>location — tap to drop pin</label>
+          <button type="button" className="detect-location-btn" onClick={handleDetectLocation}>
+            <Navigation size={14} /> detect my current location
+          </button>
           <div className="pin-picker-map purple-glow-map">
             <MapContainer
               center={[mapCenter.lat, mapCenter.lng]}
@@ -226,8 +246,35 @@ export default function AddSpot() {
             style={{ resize: 'none', fontFamily: 'var(--font)', fontSize: '0.9rem' }} />
         </div>
 
-        <button type="submit" className="cta-btn cta-primary" style={{ width: '100%', padding: '16px 20px', marginTop: 16 }} disabled={submitting}>
-          {submitting ? 'pinning spot...' : 'pin this spot'}
+        <button
+          type="submit"
+          disabled={submitting}
+          style={{
+            width: '100%',
+            marginTop: 24,
+            padding: '18px 24px',
+            background: submitting ? 'rgba(251,191,36,0.4)' : 'var(--yellow)',
+            color: 'var(--purple-deep)',
+            border: '3px solid var(--purple-deep)',
+            borderRadius: 14,
+            fontFamily: "'Dela Gothic One', cursive",
+            fontSize: '1.1rem',
+            fontWeight: 900,
+            letterSpacing: '0.02em',
+            cursor: submitting ? 'not-allowed' : 'pointer',
+            boxShadow: submitting ? 'none' : '5px 5px 0px var(--purple-mid)',
+            transition: 'all 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            textTransform: 'uppercase',
+          }}
+          onMouseEnter={e => { if (!submitting) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '7px 7px 0px var(--purple-mid)'; }}}
+          onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = submitting ? 'none' : '5px 5px 0px var(--purple-mid)'; }}
+        >
+          <MapPin size={18} />
+          {submitting ? 'pinning...' : 'pin this spot'}
         </button>
       </form>
     </motion.div>

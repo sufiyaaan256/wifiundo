@@ -3,11 +3,11 @@ import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, GeoJSON, Polygon } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { collection, onSnapshot, query, doc, updateDoc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
+import { collection, onSnapshot, query, doc, updateDoc, arrayUnion, arrayRemove, increment, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Wifi, Search, X, ThumbsUp, ThumbsDown, Lock, Unlock, Flag, MapPin, Navigation2 } from 'lucide-react';
+import { Plus, Wifi, Search, X, ThumbsUp, ThumbsDown, Lock, Unlock, Flag, MapPin, Navigation2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const KERALA_CENTER = { lat: 10.8505, lng: 76.2711 };
@@ -113,152 +113,7 @@ function MapEventsHandler({ onMapClick }) {
   return null;
 }
 
-const MOCK_SPOTS = [
-  {
-    id: 'mock-1',
-    name: 'Teastall Chayya Corner',
-    area: 'Fort Kochi',
-    city: 'Kochi',
-    lat: 9.9658,
-    lng: 76.2421,
-    speed: 4,
-    crowd: 'Medium',
-    isFree: true,
-    hasPassword: false,
-    notes: 'No password needed. Great tea and banana fritters.',
-    upvotes: 12,
-    downvotes: 1,
-    addedByName: 'Sufiyan',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Sufiyan',
-    createdAt: null
-  },
-  {
-    id: 'mock-2',
-    name: 'Kozhikode Beach Cafe',
-    area: 'Beach Road',
-    city: 'Kozhikode',
-    lat: 11.2588,
-    lng: 75.7728,
-    speed: 5,
-    crowd: 'High',
-    isFree: true,
-    hasPassword: true,
-    notes: 'Ask the waiter for the password. High speed fiber connection.',
-    upvotes: 24,
-    downvotes: 3,
-    addedByName: 'Aswin',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Aswin',
-    createdAt: null
-  },
-  {
-    id: 'mock-3',
-    name: 'Lulu Mall Foodcourt Wifi',
-    area: 'Edappally',
-    city: 'Kochi',
-    lat: 10.0261,
-    lng: 76.3082,
-    speed: 3,
-    crowd: 'High',
-    isFree: true,
-    hasPassword: false,
-    notes: 'Requires OTP login, but runs fairly quick for browsing.',
-    upvotes: 45,
-    downvotes: 12,
-    addedByName: 'Devika',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Devika',
-    createdAt: null
-  },
-  {
-    id: 'mock-4',
-    name: 'Trivandrum Public Library Wifi',
-    area: 'Palayam',
-    city: 'Trivandrum',
-    lat: 8.5065,
-    lng: 76.9515,
-    speed: 4,
-    crowd: 'Low',
-    isFree: true,
-    hasPassword: false,
-    notes: 'Silent place with solid download speeds.',
-    upvotes: 18,
-    downvotes: 0,
-    addedByName: 'Rishi',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Rishi',
-    createdAt: null
-  },
-  {
-    id: 'mock-5',
-    name: 'Suharsha Tea Shop',
-    area: 'East Fort',
-    city: 'Thrissur',
-    lat: 10.5235,
-    lng: 76.2195,
-    speed: 5,
-    crowd: 'Medium',
-    isFree: false,
-    hasPassword: true,
-    notes: 'Password is on the bill receipt. Sizzling speed.',
-    upvotes: 9,
-    downvotes: 2,
-    addedByName: 'Rahul',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Rahul',
-    createdAt: null
-  },
-  {
-    id: 'mock-6',
-    name: 'Kollam Beach Pavilion',
-    area: 'Kochupilamoodu',
-    city: 'Kollam',
-    lat: 8.8845,
-    lng: 76.5772,
-    speed: 2,
-    crowd: 'High',
-    isFree: true,
-    hasPassword: false,
-    notes: 'Open public network, speeds are average but covers the beach front.',
-    upvotes: 14,
-    downvotes: 5,
-    addedByName: 'Meera',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Meera',
-    createdAt: null
-  },
-  {
-    id: 'mock-7',
-    name: 'Thalassery Fort Park Cafe',
-    area: 'Thalassery',
-    city: 'Kannur',
-    lat: 11.7485,
-    lng: 75.4882,
-    speed: 4,
-    crowd: 'Low',
-    isFree: true,
-    hasPassword: true,
-    notes: 'Password is: "fortwifi2025". Good signal range under the shade.',
-    upvotes: 22,
-    downvotes: 1,
-    addedByName: 'Anand',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Anand',
-    createdAt: null
-  },
-  {
-    id: 'mock-8',
-    name: 'St. Marys Coffee House',
-    area: 'Munnar Road',
-    city: 'Idukki',
-    lat: 9.8495,
-    lng: 76.9798,
-    speed: 3,
-    crowd: 'Low',
-    isFree: false,
-    hasPassword: true,
-    notes: 'Excellent black coffee and free high speed wifi with order.',
-    upvotes: 8,
-    downvotes: 0,
-    addedByName: 'Jobin',
-    addedByAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Jobin',
-    createdAt: null
-  }
-];
+const MOCK_SPOTS = [];
 
 function SidebarSignalBars({ rating }) {
   return (
@@ -366,7 +221,7 @@ export default function MapPage() {
         try {
           if (!active) return;
           const queryLower = searchInput.toLowerCase().trim();
-          
+
           // Match local registered spots
           const matchedLocalSpots = [
             ...spots.map(s => ({
@@ -413,25 +268,25 @@ export default function MapPage() {
                   lat: item.lat ? parseFloat(item.lat) : null,
                   lng: item.lon ? parseFloat(item.lon) : null
                 }));
-                
+
                 // Deduplicate suggestions based on label or coordinates
                 const combined = [...matchedLocalSpots, ...matchedLocalLocations, ...apiSuggestions];
                 const unique = [];
                 const seen = new Set();
                 for (const item of combined) {
                   if (!item || !item.label) continue;
-                  
+
                   const hasValidCoords = typeof item.lat === 'number' && typeof item.lng === 'number' && !isNaN(item.lat) && !isNaN(item.lng);
                   const key = hasValidCoords ? `${item.lat.toFixed(4)}-${item.lng.toFixed(4)}` : Math.random().toString();
                   const labelLower = item.label.toLowerCase();
-                  
+
                   if (!seen.has(labelLower) && !seen.has(key)) {
                     seen.add(labelLower);
                     seen.add(key);
                     unique.push(item);
                   }
                 }
-                
+
                 setSuggestions(unique.slice(0, 6));
               } catch (innerErr) {
                 console.error('Error processing API suggestions:', innerErr);
@@ -466,7 +321,7 @@ export default function MapPage() {
     setSearchParams({ q: item.name });
     setShowSuggestions(false);
     setMapTrigger(t => t + 1);
-    
+
     if (item.type === 'spot') {
       setMapCenter({ lat: item.lat, lng: item.lng });
       setMapZoom(15);
@@ -498,12 +353,12 @@ export default function MapPage() {
     window.scrollTo(0, 0);
     const originalOverflow = document.body.style.overflow;
     const originalHeight = document.body.style.height;
-    
+
     document.body.style.overflow = 'hidden';
     document.body.style.height = '100vh';
     document.documentElement.style.overflow = 'hidden';
     document.documentElement.style.height = '100vh';
-    
+
     return () => {
       document.body.style.overflow = originalOverflow;
       document.body.style.height = originalHeight;
@@ -543,18 +398,18 @@ export default function MapPage() {
       setSearchedLocation(null);
       return;
     }
-    
+
     const queryLower = searchQuery.toLowerCase().trim();
-    
+
     // Check if query matches a local spot first
     const matchingSpot = spots.find(
       s => s.name?.toLowerCase().includes(queryLower) ||
-           s.area?.toLowerCase().includes(queryLower) ||
-           s.city?.toLowerCase().includes(queryLower)
+        s.area?.toLowerCase().includes(queryLower) ||
+        s.city?.toLowerCase().includes(queryLower)
     ) || MOCK_SPOTS.find(
       s => s.name.toLowerCase().includes(queryLower) ||
-           s.area.toLowerCase().includes(queryLower) ||
-           s.city.toLowerCase().includes(queryLower)
+        s.area.toLowerCase().includes(queryLower) ||
+        s.city.toLowerCase().includes(queryLower)
     );
 
     if (matchingSpot) {
@@ -567,10 +422,10 @@ export default function MapPage() {
     }
 
     // Check if query matches our local locations database
-    const localMatch = KERALA_LOCATIONS[queryLower] || 
-                       Object.values(KERALA_LOCATIONS).find(l => l.name.toLowerCase() === queryLower) ||
-                       Object.values(KERALA_LOCATIONS).find(l => queryLower.includes(l.name.toLowerCase()));
-    
+    const localMatch = KERALA_LOCATIONS[queryLower] ||
+      Object.values(KERALA_LOCATIONS).find(l => l.name.toLowerCase() === queryLower) ||
+      Object.values(KERALA_LOCATIONS).find(l => queryLower.includes(l.name.toLowerCase()));
+
     if (localMatch) {
       setMapCenter({ lat: localMatch.lat, lng: localMatch.lng });
       setMapZoom(14);
@@ -693,7 +548,7 @@ export default function MapPage() {
         // change vote or vote first time
         if (current.voted === 'up') newUpvotes--;
         if (current.voted === 'down') newDownvotes--;
-        
+
         if (type === 'up') newUpvotes++;
         else newDownvotes++;
       }
@@ -752,8 +607,49 @@ export default function MapPage() {
     }
   };
 
-  const handleReport = () => {
-    toast.success('Thank you for reporting. Our moderation team will check this spot!');
+  const handleReport = async () => {
+    if (!user) {
+      toast('sign in to report a spot');
+      return;
+    }
+    if (!activeSelectedSpot) return;
+
+    try {
+      await addDoc(collection(db, 'reports'), {
+        spotId: activeSelectedSpot.id,
+        spotName: activeSelectedSpot.name || 'Unknown',
+        reportedBy: user.uid,
+        reportedByName: user.displayName || 'Anonymous',
+        createdAt: serverTimestamp()
+      });
+      toast.success('Thank you for reporting. Our moderation team will check this spot!');
+    } catch (err) {
+      console.error(err);
+      toast.error('Could not send report');
+    }
+  };
+
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteSpot = async () => {
+    if (!activeSelectedSpot || !user || isDeleting) return;
+    if (activeSelectedSpot.addedBy !== user.uid) {
+      toast.error('you can only delete spots you added');
+      return;
+    }
+    if (!window.confirm('delete this spot? this cannot be undone.')) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteDoc(doc(db, 'spots', activeSelectedSpot.id));
+      toast.success('spot deleted');
+      setActiveSelectedSpot(null);
+    } catch (err) {
+      console.error(err);
+      toast.error('could not delete spot');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Merge Firestore spots with mock spots
@@ -765,10 +661,10 @@ export default function MapPage() {
   // Filter spots by query
   const filteredSpots = searchQuery
     ? allSpots.filter((s) =>
-        s.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.area?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.city?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+      s.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.area?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.city?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
     : allSpots;
 
   // Check details for selected spot from active spots (handles updates)
@@ -802,7 +698,7 @@ export default function MapPage() {
         <form className="map-search-bar" onSubmit={handleSearchSubmit}>
           <input
             type="text"
-            placeholder="search cochi, thrissur, beach..."
+            placeholder="search kochi, thrissur, airport..."
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value);
@@ -860,7 +756,7 @@ export default function MapPage() {
         >
           <ChangeMapView center={mapCenter} zoom={mapZoom} mapTrigger={mapTrigger} />
           <MapEventsHandler onMapClick={handleMapClick} />
-          
+
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -898,7 +794,7 @@ export default function MapPage() {
                   direction: 'center',
                   className: 'district-tooltip'
                 });
-                
+
                 layer.on({
                   mouseover: (e) => {
                     const l = e.target;
@@ -1029,12 +925,11 @@ export default function MapPage() {
               {/* Crowd status */}
               <div className="map-sidebar-row">
                 <span>Crowd Level</span>
-                <span className={`spot-badge ${
-                  activeSelectedSpot.crowd === 'Low' ? 'badge-open' : 
-                  activeSelectedSpot.crowd === 'Medium' ? 'badge-password' : 'badge-paid'
-                }`} style={{ textTransform: 'lowercase' }}>
-                  {activeSelectedSpot.crowd === 'Low' ? 'chill' : 
-                   activeSelectedSpot.crowd === 'Medium' ? 'moderate' : 'packed'}
+                <span className={`spot-badge ${activeSelectedSpot.crowd === 'Low' ? 'badge-open' :
+                    activeSelectedSpot.crowd === 'Medium' ? 'badge-password' : 'badge-paid'
+                  }`} style={{ textTransform: 'lowercase' }}>
+                  {activeSelectedSpot.crowd === 'Low' ? 'chill' :
+                    activeSelectedSpot.crowd === 'Medium' ? 'moderate' : 'packed'}
                 </span>
               </div>
             </div>
@@ -1070,7 +965,7 @@ export default function MapPage() {
                 <div>
                   <div className="map-sidebar-username">{activeSelectedSpot.addedByName || 'Anonymous User'}</div>
                   <div className="map-sidebar-time">
-                    {activeSelectedSpot.createdAt 
+                    {activeSelectedSpot.createdAt
                       ? `Pinned ${activeSelectedSpot.createdAt.toDate ? activeSelectedSpot.createdAt.toDate().toLocaleDateString() : new Date((activeSelectedSpot.createdAt.seconds || 0) * 1000).toLocaleDateString()}`
                       : 'Verified Local Spot'}
                   </div>
@@ -1124,9 +1019,27 @@ export default function MapPage() {
             <div className="map-sidebar-report" onClick={handleReport}>
               Report this spot
             </div>
+
+            {user && activeSelectedSpot?.addedBy === user.uid && (
+              <div
+                className="map-sidebar-report"
+                onClick={handleDeleteSpot}
+                style={{
+                  color: 'var(--red)',
+                  borderColor: 'rgba(251,113,133,0.2)',
+                  marginTop: 8,
+                  opacity: isDeleting ? 0.5 : 1,
+                  pointerEvents: isDeleting ? 'none' : 'auto'
+                }}
+              >
+                <Trash2 size={13} style={{ display: 'inline', marginRight: 5 }} />
+                {isDeleting ? 'deleting...' : 'delete this spot'}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
     </motion.div>
   );
 }
+

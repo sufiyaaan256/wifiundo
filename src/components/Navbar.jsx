@@ -35,6 +35,9 @@ export default function Navbar() {
 
         {user ? (
           <div className="nav-user">
+            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--cream)' }}>
+              {user.displayName?.split(' ')[0]}
+            </span>
             <img src={user.photoURL} alt="" className="nav-avatar" referrerPolicy="no-referrer" />
             <button className="nav-btn" onClick={logout} title="sign out">
               <LogOut size={15} />

@@ -447,11 +447,37 @@ button { font-family: var(--font); cursor: pointer; border: none; outline: none;
   background: rgba(18, 11, 36, 0.7);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 3px solid var(--purple-deep);
-  box-shadow: 5px 5px 0px var(--purple-mid);
+  border: 2px solid rgba(139, 92, 246, 0.3);
+  box-shadow: 3px 3px 0px var(--purple-mid);
   transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   position: relative;
   z-index: 1;
+  color: var(--cream);
+  cursor: pointer;
+}
+
+/* when used as form option button */
+button.vibe-card {
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+}
+
+button.vibe-card:hover {
+  border-color: var(--yellow);
+  background: rgba(45, 27, 105, 0.85);
+  box-shadow: 3px 3px 0px var(--yellow);
+  color: var(--yellow);
+  transform: translateY(-2px);
+}
+
+button.vibe-card.active {
+  border-color: var(--yellow);
+  background: rgba(251, 191, 36, 0.12);
+  box-shadow: 3px 3px 0px var(--yellow);
+  color: var(--yellow);
+  font-weight: 700;
 }
 
 .vibe-card:hover {
@@ -769,6 +795,28 @@ button { font-family: var(--font); cursor: pointer; border: none; outline: none;
 .form-input::placeholder { color: var(--text-dim); }
 textarea.form-input { resize: vertical; min-height: 90px; }
 
+/* detect location button */
+.detect-location-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--purple-mid);
+  background: var(--purple-dark);
+  color: var(--yellow);
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 10px;
+}
+.detect-location-btn:hover {
+  border-color: var(--yellow);
+  background: rgba(45, 27, 105, 0.8);
+}
+
 .star-rating { display: flex; gap: 4px; }
 
 .star-btn {
@@ -829,6 +877,9 @@ textarea.form-input { resize: vertical; min-height: 90px; }
   overflow: hidden;
   border: 2px solid var(--purple-mid);
   margin-top: 8px;
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
 }
 
 /* ===== EMPTY STATE ===== */
