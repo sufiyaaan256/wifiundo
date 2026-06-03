@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Search, MapPin, Zap, Wifi, Map, Star } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, MapPin, Zap, Wifi, Map, Star, Heart, X } from 'lucide-react';
+
+const UPI_ID = 'SUFIYANSALAM2006@OKSBI';
+const QR_URL = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent('upi://pay?pa=' + UPI_ID + '&pn=Sufiyan Salam&cu=INR')}`;
 
 const vibes = [
   { icon: <Wifi size={22} />, title: "crowdsourced, not corporate", desc: "real spots pinned by real people who've actually connected there. no fake listings, no sponsored placements." },
@@ -17,6 +20,7 @@ const steps = [
 
 export default function Landing() {
   const [search, setSearch] = useState('');
+  const [showSupport, setShowSupport] = useState(false);
   const navigate = useNavigate();
 
   const handleSearch = (e) => {
@@ -117,7 +121,6 @@ export default function Landing() {
 
       {/* vibes section */}
       <section className="vibes">
-
         <h2>why this exists <span>tho?</span></h2>
         <p className="vibes-subtitle">
           you walk into a cafe. you sit down. you ask "wifi undo?" — this app answers that before you even walk in.
@@ -135,7 +138,6 @@ export default function Landing() {
 
       {/* how it works */}
       <section className="how-section">
-
         <h2>how it works</h2>
         <p className="how-subtitle">
           no logins, no manuals. just three quick steps to check or report speed.
@@ -155,14 +157,69 @@ export default function Landing() {
 
       <footer className="site-footer">
         <div className="footer-content">
-          <p>
-            designed & built by <a href="https://sufiyansalaam.com" target="_blank" rel="noopener noreferrer" className="footer-link">Sufiyan</a>
-          </p>
-          <p className="footer-sub">
-            for the love of free wifi • {new Date().getFullYear()}
-          </p>
+          <div className="footer-text">
+            <p>
+              designed & built by <a href="https://sufiyansalaam.com" target="_blank" rel="noopener noreferrer" className="footer-link">Sufiyan Salam</a>
+            </p>
+            <p className="footer-sub">
+              for the love of free wifi • {new Date().getFullYear()}
+            </p>
+          </div>
+          <button className="support-btn" onClick={() => setShowSupport(true)}>
+            <Heart size={15} /> support me
+          </button>
         </div>
       </footer>
+
+      {/* Support Me modal */}
+      <AnimatePresence>
+        {showSupport && (
+          <motion.div
+            className="support-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowSupport(false)}
+          >
+            <motion.div
+              className="support-modal"
+              initial={{ scale: 0.85, opacity: 0, y: 30 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.85, opacity: 0, y: 30 }}
+              transition={{ type: 'spring', damping: 22, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button className="support-close" onClick={() => setShowSupport(false)}>
+                <X size={20} />
+              </button>
+
+              <div className="support-header">
+                <Heart size={20} className="support-heart" />
+                <div>
+                  <h3>Support Me</h3>
+                  <p>keep wifiundo running</p>
+                </div>
+              </div>
+
+              <div className="support-qr">
+                <img src={QR_URL} alt="UPI QR Code" width={200} height={200} />
+              </div>
+
+              <p className="support-desc">
+                scan and pay with any BHIM UPI app to support this project.
+              </p>
+
+              <div className="support-upi-id">
+                {UPI_ID}
+              </div>
+
+              <p className="support-apps">
+                BHIM UPI • GPay • PhonePe
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
