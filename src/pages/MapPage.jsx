@@ -206,14 +206,37 @@ export default function MapPage() {
     const controller = new AbortController();
 
     try {
-      if (!searchInput || !searchInput.trim() || searchInput.length < 3) {
-        // Default suggestions when input is short or empty
-        const popular = ["Thrissur", "Kochi", "Thriprayar", "Natika", "Trivandrum"];
-        setSuggestions(popular.map(p => {
-          const key = p.toLowerCase();
-          const loc = KERALA_LOCATIONS[key] || { lat: 10.8505, lng: 76.2711 };
-          return { type: 'location', name: p, label: `${p}, Kerala`, lat: loc.lat, lng: loc.lng };
-        }));
+      if (!searchInput || !searchInput.trim() || searchInput.length < 2) {
+        // Show nearby cities based on user location, or popular cities as fallback
+        const allCities = Object.entries(KERALA_LOCATIONS)
+          // Remove duplicate entries (e.g. "cochin" and "kochi" point to same place)
+          .filter(([key]) => !['cochin', 'trichur', 'quilon', 'alleppey', 'palghat', 'cannanore', 'calicut', 'nattika', 'triprayar'].includes(key))
+          .map(([key, loc]) => ({
+            type: 'location',
+            name: loc.name,
+            label: `${loc.name}, Kerala`,
+            lat: loc.lat,
+            lng: loc.lng,
+            // Calculate distance from user if we have their location
+            dist: userLocation
+              ? Math.sqrt(Math.pow(loc.lat - userLocation.lat, 2) + Math.pow(loc.lng - userLocation.lng, 2))
+              : null
+          }));
+
+        // Sort by distance if user location is available, otherwise show popular cities
+        if (userLocation) {
+          allCities.sort((a, b) => (a.dist || 999) - (b.dist || 999));
+        } else {
+          // Fallback popular order
+          const popularOrder = ['Kochi', 'Thrissur', 'Trivandrum', 'Kozhikode', 'Kollam', 'Kannur'];
+          allCities.sort((a, b) => {
+            const ai = popularOrder.indexOf(a.name);
+            const bi = popularOrder.indexOf(b.name);
+            return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+          });
+        }
+
+        setSuggestions(allCities.slice(0, 6));
         return;
       }
 
@@ -250,8 +273,11 @@ export default function MapPage() {
               return { type: 'location', name: loc.name, label: `${loc.name}, Kerala, India`, lat: loc.lat, lng: loc.lng };
             });
 
-          // Fetch from free Nominatim API for real places in Kerala
-          fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchInput + ', Kerala, India')}`, {
+          // Kerala bounding box for Nominatim (restricts results to Kerala area)
+          const keralaBBox = '74.85,8.18,77.42,12.79'; // lon_min,lat_min,lon_max,lat_max
+
+          // Fetch from Nominatim API restricted to Kerala bounding box
+          fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchInput)}&viewbox=${keralaBBox}&bounded=1`, {
             signal: controller.signal
           })
             .then(res => {
@@ -277,11 +303,11 @@ export default function MapPage() {
                   if (!item || !item.label) continue;
 
                   const hasValidCoords = typeof item.lat === 'number' && typeof item.lng === 'number' && !isNaN(item.lat) && !isNaN(item.lng);
-                  const key = hasValidCoords ? `${item.lat.toFixed(4)}-${item.lng.toFixed(4)}` : Math.random().toString();
-                  const labelLower = item.label.toLowerCase();
+                  const key = hasValidCoords ? `${item.lat.toFixed(3)}-${item.lng.toFixed(3)}` : Math.random().toString();
+                  const nameLower = item.name.toLowerCase();
 
-                  if (!seen.has(labelLower) && !seen.has(key)) {
-                    seen.add(labelLower);
+                  if (!seen.has(nameLower) && !seen.has(key)) {
+                    seen.add(nameLower);
                     seen.add(key);
                     unique.push(item);
                   }
@@ -305,7 +331,7 @@ export default function MapPage() {
         } catch (debounceErr) {
           console.error('Error in debounce autocomplete:', debounceErr);
         }
-      }, 450); // 450ms debounce to avoid spamming Nominatim
+      }, 450);
 
       return () => {
         active = false;
@@ -315,7 +341,7 @@ export default function MapPage() {
     } catch (outerErr) {
       console.error('Error in suggestions useEffect:', outerErr);
     }
-  }, [searchInput, spots]);
+  }, [searchInput, spots, userLocation]);
   const handleSuggestionClick = (item) => {
     setSearchInput(item.name);
     setSearchParams({ q: item.name });
@@ -435,9 +461,10 @@ export default function MapPage() {
       return;
     }
 
-    // Otherwise, fetch from free Nominatim API as fallback
+    // Otherwise, fetch from free Nominatim API as fallback (restricted to Kerala)
     toast.loading('Searching map...', { id: 'map-search' });
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery + ', Kerala, India')}`)
+    const keralaBBox = '74.85,8.18,77.42,12.79';
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`)
       .then(res => {
         if (!res.ok) throw new Error('Geocoding response failed');
         return res.json();
