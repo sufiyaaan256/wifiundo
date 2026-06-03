@@ -7,7 +7,7 @@ import { collection, onSnapshot, query, doc, updateDoc, arrayUnion, arrayRemove,
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Wifi, Search, X, ThumbsUp, ThumbsDown, Lock, Unlock, Flag, MapPin, Navigation2, Trash2 } from 'lucide-react';
+import { Plus, Wifi, Search, X, ThumbsUp, ThumbsDown, Lock, Unlock, Flag, MapPin, Navigation2, Trash2, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const KERALA_CENTER = { lat: 10.8505, lng: 76.2711 };
@@ -148,6 +148,7 @@ export default function MapPage() {
   const [searchedLocation, setSearchedLocation] = useState(null);
   const [mapTrigger, setMapTrigger] = useState(0);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [sidebarLocationText, setSidebarLocationText] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [keralaGeoJson, setKeralaGeoJson] = useState(null);
   const [maskHoles, setMaskHoles] = useState([]);
@@ -718,6 +719,21 @@ export default function MapPage() {
     }
   };
 
+  const handleShare = () => {
+    if (!activeSelectedSpot) return;
+    const url = `${window.location.origin}/map?q=${encodeURIComponent(activeSelectedSpot.name)}`;
+    if (navigator.share) {
+      navigator.share({
+        title: `Wifiundo - ${activeSelectedSpot.name}`,
+        text: `Check out this WiFi spot: ${activeSelectedSpot.name}`,
+        url: url,
+      }).catch(console.error);
+    } else {
+      navigator.clipboard.writeText(url);
+      toast.success('link copied to clipboard!');
+    }
+  };
+
   // Merge Firestore spots with mock spots
   const allSpots = [
     ...spots,
@@ -737,6 +753,28 @@ export default function MapPage() {
   const activeSelectedSpot = selectedSpot
     ? (allSpots.find(s => s.id === selectedSpot.id) || selectedSpot)
     : null;
+
+  useEffect(() => {
+    if (activeSelectedSpot) {
+      if (activeSelectedSpot.city || activeSelectedSpot.district) {
+        setSidebarLocationText(activeSelectedSpot.city || activeSelectedSpot.district);
+        return;
+      }
+      setSidebarLocationText('Loading location...');
+      fetch(`https://photon.komoot.io/reverse?lon=${activeSelectedSpot.lng}&lat=${activeSelectedSpot.lat}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.features && data.features.length > 0) {
+            const props = data.features[0].properties;
+            const place = props.district || props.city || props.county || props.state || 'Kerala';
+            setSidebarLocationText(place);
+          } else {
+            setSidebarLocationText('Kerala');
+          }
+        })
+        .catch(() => setSidebarLocationText('Kerala'));
+    }
+  }, [activeSelectedSpot]);
 
   // Render votes counts
   const isMock = activeSelectedSpot?.id.startsWith('mock-');
@@ -977,7 +1015,7 @@ export default function MapPage() {
               <h2 className="map-sidebar-title">{activeSelectedSpot.name}</h2>
               <div className="map-sidebar-area">
                 <MapPin size={14} />
-                {activeSelectedSpot.area ? `${activeSelectedSpot.area}, ` : ''}{activeSelectedSpot.city || 'Kerala'}
+                {activeSelectedSpot.area ? `${activeSelectedSpot.area}, ` : ''}{sidebarLocationText}
               </div>
             </div>
 
@@ -1080,6 +1118,26 @@ export default function MapPage() {
                   <ThumbsDown size={14} /> {downvotesCount}
                 </button>
               </div>
+              <button
+                onClick={handleShare}
+                className="nav-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: '0.85rem',
+                  width: '100%',
+                  justifyContent: 'center',
+                  marginTop: 12,
+                  padding: '10px 0',
+                  borderWidth: 2,
+                  background: 'var(--yellow)',
+                  color: 'var(--purple-deep)',
+                  borderColor: 'var(--yellow)',
+                }}
+              >
+                <Share2 size={15} /> Share this spot
+              </button>
             </div>
 
             <div className="map-sidebar-report" onClick={handleReport}>
