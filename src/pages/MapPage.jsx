@@ -1140,7 +1140,7 @@ export default function MapPage() {
               </button>
             </div>
 
-            <div className="map-sidebar-report" onClick={handleReport}>
+            <div className="map-sidebar-report" onClick={handleReport} style={{ cursor: 'pointer' }}>
               Report this spot
             </div>
 
@@ -1153,7 +1153,8 @@ export default function MapPage() {
                   borderColor: 'rgba(251,113,133,0.2)',
                   marginTop: 8,
                   opacity: isDeleting ? 0.5 : 1,
-                  pointerEvents: isDeleting ? 'none' : 'auto'
+                  pointerEvents: isDeleting ? 'none' : 'auto',
+                  cursor: 'pointer'
                 }}
               >
                 <Trash2 size={13} style={{ display: 'inline', marginRight: 5 }} />
