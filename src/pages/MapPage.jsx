@@ -642,8 +642,8 @@ export default function MapPage() {
     setIsDeleting(true);
     try {
       await deleteDoc(doc(db, 'spots', activeSelectedSpot.id));
+      setSelectedSpot(null);
       toast.success('spot deleted');
-      setActiveSelectedSpot(null);
     } catch (err) {
       console.error(err);
       toast.error('could not delete spot');
