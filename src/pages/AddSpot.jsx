@@ -100,12 +100,13 @@ export default function AddSpot() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!user) { toast('sign in first'); return; }
-    if (!form.name.trim()) { toast('give it a name'); return; }
-    if (form.speed === 0) { toast('rate the speed'); return; }
-    if (!form.crowd) { toast('how crowded is it?'); return; }
-    if (form.hasPassword === null) { toast('password or nah?'); return; }
-    if (form.isFree === null) { toast('free or paid?'); return; }
+    if (!user) { toast.error('sign in first'); return; }
+    if (!form.name.trim() || form.name.trim().length < 3) { toast.error('give it a descriptive name (min 3 chars)'); return; }
+    if (form.speed === 0) { toast.error('rate the wifi speed'); return; }
+    if (!form.crowd) { toast.error('how crowded is it?'); return; }
+    if (form.hasPassword === null) { toast.error('is there a password?'); return; }
+    if (form.isFree === null) { toast.error('is it free or paid?'); return; }
+    if (!form.lat || !form.lng || (form.lat === KERALA_CENTER.lat && form.lng === KERALA_CENTER.lng)) { toast.error('please drag the map to select a specific location'); return; }
 
     setSubmitting(true);
     try {

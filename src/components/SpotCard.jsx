@@ -1,7 +1,7 @@
 import { useAuth } from '../context/AuthContext';
 import { doc, updateDoc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
 import { db } from '../firebase';
-import { ThumbsUp, ThumbsDown, Lock, Unlock, Wifi } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Lock, Unlock, Wifi, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 function SignalBars({ rating }) {
@@ -72,6 +72,20 @@ export default function SpotCard({ spot }) {
     }
   };
 
+  const handleShare = () => {
+    const url = `${window.location.origin}/map?q=${encodeURIComponent(spot.name)}`;
+    if (navigator.share) {
+      navigator.share({
+        title: `Wifiundo - ${spot.name}`,
+        text: `Check out this WiFi spot: ${spot.name}`,
+        url: url,
+      }).catch(console.error);
+    } else {
+      navigator.clipboard.writeText(url);
+      toast.success('link copied to clipboard!');
+    }
+  };
+
   return (
     <div className="spot-card">
       <div className="spot-card-name">
@@ -105,11 +119,16 @@ export default function SpotCard({ spot }) {
       )}
 
       <div className="vote-row">
-        <button className={`vote-btn ${hasUpvoted ? 'voted' : ''}`} onClick={() => handleVote('up')}>
-          <ThumbsUp size={13} /> {spot.upvotes || 0}
-        </button>
-        <button className={`vote-btn ${hasDownvoted ? 'voted' : ''}`} onClick={() => handleVote('down')}>
-          <ThumbsDown size={13} /> {spot.downvotes || 0}
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button className={`vote-btn ${hasUpvoted ? 'voted' : ''}`} onClick={() => handleVote('up')}>
+            <ThumbsUp size={13} /> {spot.upvotes || 0}
+          </button>
+          <button className={`vote-btn ${hasDownvoted ? 'voted' : ''}`} onClick={() => handleVote('down')}>
+            <ThumbsDown size={13} /> {spot.downvotes || 0}
+          </button>
+        </div>
+        <button className="vote-btn" onClick={handleShare} style={{ marginLeft: 'auto' }}>
+          <Share2 size={13} /> share
         </button>
       </div>
 

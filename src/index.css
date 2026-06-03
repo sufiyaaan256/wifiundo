@@ -2042,4 +2042,4 @@ path.leaflet-interactive:focus {
 
 .kerala-district-path:hover {
   filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
-}
+}@media (max-width: 768px) { .map-container .map-empty-overlay { top: 140px; } }
