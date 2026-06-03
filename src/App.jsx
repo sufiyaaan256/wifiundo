@@ -1,11 +1,20 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Landing from './pages/Landing';
-import MapPage from './pages/MapPage';
-import AddSpot from './pages/AddSpot';
+
+const MapPage = lazy(() => import('./pages/MapPage'));
+const AddSpot = lazy(() => import('./pages/AddSpot'));
+
+// A simple loading fallback that matches the app's dark theme
+const PageLoader = () => (
+  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg)', color: 'var(--cream)' }}>
+    <span style={{ fontFamily: 'Sora', fontWeight: 600, animation: 'pulse 1.5s infinite' }}>loading map...</span>
+  </div>
+);
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -13,8 +22,16 @@ function AnimatedRoutes() {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<Landing />} />
-        <Route path="/map" element={<MapPage />} />
-        <Route path="/add" element={<AddSpot />} />
+        <Route path="/map" element={
+          <Suspense fallback={<PageLoader />}>
+            <MapPage />
+          </Suspense>
+        } />
+        <Route path="/add" element={
+          <Suspense fallback={<PageLoader />}>
+            <AddSpot />
+          </Suspense>
+        } />
       </Routes>
     </AnimatePresence>
   );

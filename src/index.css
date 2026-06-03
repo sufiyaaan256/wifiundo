@@ -1061,7 +1061,7 @@ textarea.form-input {
   position: absolute;
   top: 88px;
   left: 24px;
-  z-index: 10;
+  z-index: 1000;
   width: calc(100% - 48px);
   max-width: 340px;
   height: auto !important;

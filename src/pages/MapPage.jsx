@@ -273,15 +273,12 @@ export default function MapPage() {
               return { type: 'location', name: loc.name, label: `${loc.name}, Kerala, India`, lat: loc.lat, lng: loc.lng };
             });
 
-          // Kerala bounding box for Nominatim (restricts results to Kerala area)
-          const keralaBBox = '74.85,12.79,77.42,8.18'; // left,top,right,bottom
-
-          // Fetch from Nominatim API restricted to Kerala bounding box
-          fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchInput)}&viewbox=${keralaBBox}&bounded=1`, {
-            signal: controller.signal,
-            headers: {
-              'Accept-Language': 'en-US,en;q=0.9'
-            }
+          // Fetch from Photon API (prioritizes location around Kerala center or user location)
+          const searchLat = userLocation ? userLocation.lat : 10.8505;
+          const searchLon = userLocation ? userLocation.lng : 76.2711;
+          
+          fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(searchInput)}&lat=${searchLat}&lon=${searchLon}&limit=5`, {
+            signal: controller.signal
           })
             .then(res => {
               if (!res.ok) throw new Error('Autocomplete response failed');
@@ -290,13 +287,22 @@ export default function MapPage() {
             .then(data => {
               if (!active) return;
               try {
-                const apiSuggestions = (data || []).map(item => ({
-                  type: 'api',
-                  name: item.display_name ? item.display_name.split(',')[0] : 'Unknown Location',
-                  label: item.display_name || 'Unknown Location',
-                  lat: item.lat ? parseFloat(item.lat) : null,
-                  lng: item.lon ? parseFloat(item.lon) : null
-                }));
+                const apiSuggestions = (data.features || []).map(feature => {
+                  const props = feature.properties;
+                  const coords = feature.geometry.coordinates;
+                  const name = props.name || [props.street, props.city].filter(Boolean).join(', ') || 'Unknown Location';
+                  const labelParts = [props.name, props.street, props.city, props.state].filter(Boolean);
+                  // Create a unique label
+                  const label = Array.from(new Set(labelParts)).join(', ') || 'Unknown Location';
+                  
+                  return {
+                    type: 'api',
+                    name: name,
+                    label: label,
+                    lat: coords ? coords[1] : null,
+                    lng: coords ? coords[0] : null
+                  };
+                });
 
                 // Deduplicate and sort suggestions by proximity
                 const combined = [...matchedLocalSpots, ...matchedLocalLocations, ...apiSuggestions];
@@ -460,10 +466,9 @@ export default function MapPage() {
       return;
     }
 
-    // Check if query matches our local locations database
+    // Check if query exactly matches our local locations database
     const localMatch = KERALA_LOCATIONS[queryLower] ||
-      Object.values(KERALA_LOCATIONS).find(l => l.name.toLowerCase() === queryLower) ||
-      Object.values(KERALA_LOCATIONS).find(l => queryLower.includes(l.name.toLowerCase()));
+      Object.values(KERALA_LOCATIONS).find(l => l.name.toLowerCase() === queryLower);
 
     if (localMatch) {
       setMapCenter({ lat: localMatch.lat, lng: localMatch.lng });
@@ -474,34 +479,33 @@ export default function MapPage() {
       return;
     }
 
-    // Otherwise, fetch from free Nominatim API as fallback (restricted to Kerala)
+    // Otherwise, fetch from Photon API as fallback (better fuzzy matching)
     toast.loading('Searching map...', { id: 'map-search' });
-    const keralaBBox = '74.85,12.79,77.42,8.18';
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`, {
-      headers: {
-        'Accept-Language': 'en-US,en;q=0.9'
-      }
-    })
+    const searchLat = userLocation ? userLocation.lat : 10.8505;
+    const searchLon = userLocation ? userLocation.lng : 76.2711;
+    
+    fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}&lat=${searchLat}&lon=${searchLon}&limit=5`)
       .then(res => {
         if (!res.ok) throw new Error('Geocoding response failed');
         return res.json();
       })
       .then(data => {
-        if (data && data.length > 0) {
+        if (data && data.features && data.features.length > 0) {
           // Sort by proximity if user location is available
-          let bestMatch = data[0];
+          let bestMatch = data.features[0];
           if (userLocation) {
-            const sorted = [...data].sort((a, b) => {
-              const distA = Math.pow(parseFloat(a.lat) - userLocation.lat, 2) + Math.pow(parseFloat(a.lon) - userLocation.lng, 2);
-              const distB = Math.pow(parseFloat(b.lat) - userLocation.lat, 2) + Math.pow(parseFloat(b.lon) - userLocation.lng, 2);
+            const sorted = [...data.features].sort((a, b) => {
+              const distA = Math.pow(a.geometry.coordinates[1] - userLocation.lat, 2) + Math.pow(a.geometry.coordinates[0] - userLocation.lng, 2);
+              const distB = Math.pow(b.geometry.coordinates[1] - userLocation.lat, 2) + Math.pow(b.geometry.coordinates[0] - userLocation.lng, 2);
               return distA - distB;
             });
             bestMatch = sorted[0];
           }
 
-          const lat = parseFloat(bestMatch.lat);
-          const lng = parseFloat(bestMatch.lon);
-          const name = bestMatch.display_name.split(',')[0];
+          const lat = bestMatch.geometry.coordinates[1];
+          const lng = bestMatch.geometry.coordinates[0];
+          const props = bestMatch.properties;
+          const name = props.name || [props.street, props.city].filter(Boolean).join(', ') || 'Unknown Location';
           setMapCenter({ lat, lng });
           setMapZoom(13);
           setSearchedLocation({ lat, lng, name });
@@ -543,6 +547,11 @@ export default function MapPage() {
         (pos) => {
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
+          
+          // Clear search to prevent map snapping back to search result
+          setSearchParams({});
+          setSearchInput('');
+          
           setMapCenter({ lat, lng });
           setUserLocation({ lat, lng });
           setMapZoom(14);
@@ -564,8 +573,10 @@ export default function MapPage() {
     if (searchInput.trim()) {
       setSearchParams({ q: searchInput });
       setMapTrigger(t => t + 1);
+      setShowSuggestions(false);
     } else {
       setSearchParams({});
+      setShowSuggestions(false);
     }
   };
 
