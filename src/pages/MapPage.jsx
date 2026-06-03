@@ -298,7 +298,7 @@ export default function MapPage() {
                   lng: item.lon ? parseFloat(item.lon) : null
                 }));
 
-                // Deduplicate suggestions based on label or coordinates
+                // Deduplicate and sort suggestions by proximity
                 const combined = [...matchedLocalSpots, ...matchedLocalLocations, ...apiSuggestions];
                 const unique = [];
                 const seen = new Set();
@@ -312,8 +312,18 @@ export default function MapPage() {
                   if (!seen.has(nameLower) && !seen.has(key)) {
                     seen.add(nameLower);
                     seen.add(key);
+                    
+                    // Add distance if user location is available
+                    if (userLocation && hasValidCoords) {
+                      item.dist = Math.sqrt(Math.pow(item.lat - userLocation.lat, 2) + Math.pow(item.lng - userLocation.lng, 2));
+                    }
                     unique.push(item);
                   }
+                }
+
+                // Sort by distance if available
+                if (userLocation) {
+                  unique.sort((a, b) => (a.dist ?? 999) - (b.dist ?? 999));
                 }
 
                 setSuggestions(unique.slice(0, 6));
@@ -467,7 +477,7 @@ export default function MapPage() {
     // Otherwise, fetch from free Nominatim API as fallback (restricted to Kerala)
     toast.loading('Searching map...', { id: 'map-search' });
     const keralaBBox = '74.85,12.79,77.42,8.18';
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`, {
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`, {
       headers: {
         'Accept-Language': 'en-US,en;q=0.9'
       }
@@ -478,9 +488,20 @@ export default function MapPage() {
       })
       .then(data => {
         if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
-          const name = data[0].display_name.split(',')[0];
+          // Sort by proximity if user location is available
+          let bestMatch = data[0];
+          if (userLocation) {
+            const sorted = [...data].sort((a, b) => {
+              const distA = Math.pow(parseFloat(a.lat) - userLocation.lat, 2) + Math.pow(parseFloat(a.lon) - userLocation.lng, 2);
+              const distB = Math.pow(parseFloat(b.lat) - userLocation.lat, 2) + Math.pow(parseFloat(b.lon) - userLocation.lng, 2);
+              return distA - distB;
+            });
+            bestMatch = sorted[0];
+          }
+
+          const lat = parseFloat(bestMatch.lat);
+          const lng = parseFloat(bestMatch.lon);
+          const name = bestMatch.display_name.split(',')[0];
           setMapCenter({ lat, lng });
           setMapZoom(13);
           setSearchedLocation({ lat, lng, name });
@@ -496,7 +517,7 @@ export default function MapPage() {
         toast.error('Search failed. Check your internet connection.', { id: 'map-search' });
         setSearchedLocation(null);
       });
-  }, [searchQuery, spots]);
+  }, [searchQuery, spots, userLocation]);
 
   // Center on geolocation if no search query
   useEffect(() => {
