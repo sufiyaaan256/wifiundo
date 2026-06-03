@@ -153,8 +153,15 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="footer">
-        built with mass wifi and zero chill · <span>wifiundo.in</span> · {new Date().getFullYear()}
+      <footer className="site-footer">
+        <div className="footer-content">
+          <p>
+            designed & built by <a href="https://sufiyansalaam.com" target="_blank" rel="noopener noreferrer" className="footer-link">Sufiyan</a>
+          </p>
+          <p className="footer-sub">
+            for the love of free wifi • {new Date().getFullYear()}
+          </p>
+        </div>
       </footer>
     </>
   );
