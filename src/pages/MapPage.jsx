@@ -206,7 +206,7 @@ export default function MapPage() {
     const controller = new AbortController();
 
     try {
-      if (!searchInput || !searchInput.trim() || searchInput.length < 2) {
+      if (!searchInput || !searchInput.trim() || searchInput.length < 3) {
         // Show nearby cities based on user location, or popular cities as fallback
         const allCities = Object.entries(KERALA_LOCATIONS)
           // Remove duplicate entries (e.g. "cochin" and "kochi" point to same place)
@@ -274,11 +274,14 @@ export default function MapPage() {
             });
 
           // Kerala bounding box for Nominatim (restricts results to Kerala area)
-          const keralaBBox = '74.85,8.18,77.42,12.79'; // lon_min,lat_min,lon_max,lat_max
+          const keralaBBox = '74.85,12.79,77.42,8.18'; // left,top,right,bottom
 
           // Fetch from Nominatim API restricted to Kerala bounding box
           fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchInput)}&viewbox=${keralaBBox}&bounded=1`, {
-            signal: controller.signal
+            signal: controller.signal,
+            headers: {
+              'Accept-Language': 'en-US,en;q=0.9'
+            }
           })
             .then(res => {
               if (!res.ok) throw new Error('Autocomplete response failed');
@@ -463,8 +466,12 @@ export default function MapPage() {
 
     // Otherwise, fetch from free Nominatim API as fallback (restricted to Kerala)
     toast.loading('Searching map...', { id: 'map-search' });
-    const keralaBBox = '74.85,8.18,77.42,12.79';
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`)
+    const keralaBBox = '74.85,12.79,77.42,8.18';
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery)}&viewbox=${keralaBBox}&bounded=1`, {
+      headers: {
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    })
       .then(res => {
         if (!res.ok) throw new Error('Geocoding response failed');
         return res.json();
