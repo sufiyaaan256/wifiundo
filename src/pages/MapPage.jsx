@@ -935,10 +935,20 @@ export default function MapPage() {
 
           {searchedLocation && (
             <Marker position={[searchedLocation.lat, searchedLocation.lng]} icon={searchedLocationIcon}>
-              <Popup>
-                <div style={{ textAlign: 'center', color: 'var(--cream)', padding: '4px' }}>
-                  <strong>{searchedLocation.name}</strong>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--cream-dim)', marginTop: '2px' }}>Searched Location</div>
+              <Popup onClose={() => setSearchedLocation(null)}>
+                <div style={{ textAlign: 'center', color: 'var(--cream)', padding: '6px', position: 'relative' }}>
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); setSearchedLocation(null); }}
+                    style={{ position: 'absolute', top: -12, right: -12, background: 'none', border: 'none', color: 'var(--text-dim)', padding: 5, cursor: 'pointer' }}
+                  >
+                    <X size={14} />
+                  </button>
+                  <strong style={{ display: 'block', marginBottom: 8, paddingRight: 10 }}>{searchedLocation.name}</strong>
+                  <Link to={`/add?lat=${searchedLocation.lat}&lng=${searchedLocation.lng}`}>
+                    <button className="cta-btn cta-primary compact-btn" style={{ width: '100%' }}>
+                      <Plus size={13} /> pin a spot
+                    </button>
+                  </Link>
                 </div>
               </Popup>
             </Marker>
@@ -964,7 +974,13 @@ export default function MapPage() {
               position={[clickedLatLng.lat, clickedLatLng.lng]}
               onClose={() => setClickedLatLng(null)}
             >
-              <div className="map-popup-click">
+              <div className="map-popup-click" style={{ position: 'relative', paddingRight: '15px' }}>
+                <button 
+                  onClick={(e) => { e.stopPropagation(); setClickedLatLng(null); }}
+                  style={{ position: 'absolute', top: -8, right: -12, background: 'none', border: 'none', color: 'var(--text-dim)', padding: 5, cursor: 'pointer' }}
+                >
+                  <X size={14} />
+                </button>
                 <p>No spots here yet. Be the first!</p>
                 <Link to={`/add?lat=${clickedLatLng.lat}&lng=${clickedLatLng.lng}`}>
                   <button className="cta-btn cta-primary compact-btn">
@@ -976,25 +992,7 @@ export default function MapPage() {
           )}
         </MapContainer>
 
-        {/* Empty state alert overlay */}
-        {showEmpty && (
-          <div className="map-empty-overlay">
-            <div className="empty-state">
-              <Wifi size={30} style={{ color: 'var(--yellow)', marginBottom: 4 }} />
-              <h2>wifiundo? not yet.</h2>
-              <p>
-                {searchQuery
-                  ? `no spots in "${searchQuery}" yet. be the first to pin one.`
-                  : 'no spots yet. someone has to go first — might as well be you.'}
-              </p>
-              <Link to="/add">
-                <button className="cta-btn cta-primary" style={{ marginTop: 12 }}>
-                  <Plus size={15} /> pin a spot
-                </button>
-              </Link>
-            </div>
-          </div>
-        )}
+        {/* Empty state alert overlay removed for better mobile UX */}
       </div>
 
       {/* Slide-in details sidebar */}
